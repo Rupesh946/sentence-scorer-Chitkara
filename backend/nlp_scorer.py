@@ -19,6 +19,7 @@ except OSError:
 
 # Configure Groq client (requires GROQ_API_KEY environment variable)
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 groq_client = None
 if GROQ_API_KEY:
     groq_client = Groq(api_key=GROQ_API_KEY)
@@ -349,7 +350,7 @@ Return only JSON in this form:
     try:
         completion = groq_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             temperature=0.0,
             response_format={"type": "json_object"},
         )
@@ -403,7 +404,7 @@ Return only JSON:
     try:
         completion = groq_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             temperature=0.0,
             response_format={"type": "json_object"},
         )
@@ -453,7 +454,7 @@ Return only JSON:
     try:
         completion = groq_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             temperature=0.0,
             response_format={"type": "json_object"},
         )
@@ -494,7 +495,7 @@ Return only JSON:
     try:
         completion = groq_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             temperature=0.0,
             response_format={"type": "json_object"},
         )
@@ -729,7 +730,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
     try:
         chat_completion = groq_client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             temperature=0.0,
             response_format={"type": "json_object"},
         )
@@ -798,6 +799,11 @@ def evaluate_sentence(sentence: str,
 
     # 3. Validation and Score Assertion for Action Component
     action_data = llm_result.get("action", {})
+    bloom_level = action_data.get("bloom_level")
+    if not isinstance(bloom_level, str) or not bloom_level.strip():
+        verb_info = rules.get("verb_info") or {}
+        action_data["bloom_level"] = verb_info.get("taxonomy_level") or "Unknown"
+
     v_val = action_data.get("verb_validity_score")
     b_weight = action_data.get("bloom_weight_score")
 
@@ -821,6 +827,8 @@ def evaluate_sentence(sentence: str,
         action_data["bloom_weight_score"] = 2
 
     knowledge_data = llm_result.setdefault("knowledge", {})
+    if not isinstance(knowledge_data.get("detected_knowledge"), str) or not knowledge_data.get("detected_knowledge", "").strip():
+        knowledge_data["detected_knowledge"] = rules["knowledge_phrase"] or ""
     knowledge_phrase_for_analysis = knowledge_data.get("detected_knowledge") or rules["knowledge_phrase"]
     coequal_verb_pairs = extract_coequal_verb_knowledge_pairs(sentence)
     is_merged_cos, merged_reason = check_coequal_verbs_share_knowledge(
